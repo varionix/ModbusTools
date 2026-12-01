@@ -145,6 +145,50 @@ MBSETTINGS mbCorePort::settings() const
     return r;
 }
 
+mbdef::PortDef mbCorePort::portDef() const
+{
+    mbdef::PortDef d;
+    d.name                    = objectName();
+    d.type                    = m_settings.type;
+    d.broadcastEnabled        = m_settings.isBroadcastEnabled;
+    d.serial.serialPortName   = m_settings.serialPortName;
+    d.serial.baudRate         = m_settings.baudRate;
+    d.serial.dataBits         = m_settings.dataBits;
+    d.serial.parity           = m_settings.parity;
+    d.serial.stopBits         = m_settings.stopBits;
+    d.serial.flowControl      = m_settings.flowControl;
+    d.serial.timeoutFirstByte = m_settings.timeoutFB;
+    d.serial.timeoutInterByte = m_settings.timeoutIB;
+    d.net.host                = m_settings.host;
+    d.net.port                = m_settings.port;
+    d.net.timeout             = m_settings.timeout;
+    d.net.maxConnections      = m_settings.maxconn;
+    return d;
+}
+
+bool mbCorePort::setPortDef(const mbdef::PortDef &def)
+{
+    if (!def.validate().isEmpty())
+        return false;
+    setName(def.name);
+    m_settings.type               = def.type;
+    m_settings.isBroadcastEnabled = def.broadcastEnabled;
+    m_settings.serialPortName     = def.serial.serialPortName;
+    m_settings.baudRate           = def.serial.baudRate;
+    m_settings.dataBits           = def.serial.dataBits;
+    m_settings.parity             = def.serial.parity;
+    m_settings.stopBits           = def.serial.stopBits;
+    m_settings.flowControl        = def.serial.flowControl;
+    m_settings.timeoutFB          = def.serial.timeoutFirstByte;
+    m_settings.timeoutIB          = def.serial.timeoutInterByte;
+    m_settings.host               = def.net.host;
+    m_settings.port               = def.net.port;
+    m_settings.timeout            = def.net.timeout;
+    m_settings.maxconn            = def.net.maxConnections;
+    Q_EMIT changed();
+    return true;
+}
+
 bool mbCorePort::setSettings(const MBSETTINGS &settings)
 {
     const Strings &sPort = Strings::instance();

@@ -28,6 +28,8 @@
 
 #include <mbcore.h>
 
+#include <devicedef/core_portdef.h>
+
 class mbCoreProject;
 
 class MBTOOLS_EXPORT mbCorePort : public QObject
@@ -120,6 +122,12 @@ public: // common settings
 public: // settings
     virtual MBSETTINGS settings() const;
     virtual bool setSettings(const MBSETTINGS &settings);
+
+public: // shared port definition (see devicedef/core_portdef.h)
+    // Both groups (serial/net) are always filled, the type decides which one is used.
+    mbdef::PortDef portDef() const;
+    // Applies the definition. Returns false (and changes nothing) if it is invalid.
+    bool setPortDef(const mbdef::PortDef &def);
 
 public: // statistics
     inline CoreStatistics statisticsCore() const { QReadLocker locker(&m_statLock); return *m_stat; }

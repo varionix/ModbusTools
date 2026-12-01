@@ -11,6 +11,7 @@
 
 #include <gui/dialogs/core_registereditor.h>
 #include <project/core_device.h>
+#include <project/core_port.h>
 #include <project/core_dom.h>
 
 static int g_fail = 0, g_n = 0;
@@ -21,6 +22,13 @@ static mbdef::RegisterDef reg(const char *n, mbdef::MemoryType m, quint16 a, mbd
     mbdef::RegisterDef r;
     r.name = QString::fromLatin1(n); r.memory = m; r.address = a; r.type = t; r.length = len;
     return r;
+}
+
+namespace {
+struct TestPort : mbCorePort
+{
+    QString extendedName() const override { return name(); }
+};
 }
 
 int main(int argc, char **argv)
@@ -141,6 +149,72 @@ int main(int argc, char **argv)
         ed.resize(900, 300);
         ed.show();
         ed.grab().save("/tmp/registereditor.png");
+    }
+
+    // 6) Port-Definition und Bindings
+    {
+        CHECK(mbdef::isSerial(Modbus::RTU) && mbdef::isSerial(Modbus::ASC));
+        CHECK(!mbdef::isSerial(Modbus::TCP) && !mbdef::isSerial(Modbus::UDP));
+        CHECK(!mbdef::isSerial(Modbus::RTUvTCP) && !mbdef::isSerial(Modbus::ASCvUDP));
+
+        mbCorePort *port = new TestPort; // wie oben: nicht geloescht
+        mbdef::PortDef pd = port->portDef();
+        pd.name = QStringLiteral("COM-Bus");
+        pd.type = Modbus::RTU;
+        pd.serial.serialPortName = QStringLiteral("/dev/ttyUSB0");
+        pd.serial.baudRate = 19200;
+        pd.serial.parity = Modbus::EvenParity;
+        pd.serial.timeoutFirstByte = 1000;
+        pd.serial.timeoutInterByte = 50;
+        pd.broadcastEnabled = false;
+        CHECK(pd.validate().isEmpty());
+        CHECK(port->setPortDef(pd));
+        CHECK(port->name() == QStringLiteral("COM-Bus"));
+        CHECK(port->baudRate() == 19200 && port->parity() == Modbus::EvenParity);
+        CHECK(port->timeoutFirstByte() == 1000 && port->timeoutInterByte() == 50);
+        CHECK(!port->isBroadcastEnabled());
+        mbdef::PortDef back2 = port->portDef();
+        CHECK(back2.type == Modbus::RTU && back2.serial.serialPortName == pd.serial.serialPortName);
+
+        mbdef::PortDef bad2 = pd;
+        bad2.serial.serialPortName.clear();
+        CHECK(!bad2.validate().isEmpty());
+        CHECK(!port->setPortDef(bad2));
+        CHECK(port->baudRate() == 19200); // unveraendert
+
+        mbdef::PortDef net;
+        net.name = QStringLiteral("LAN");
+        net.type = Modbus::TCP;
+        net.net.host = QStringLiteral("192.168.1.10");
+        CHECK(net.validate().isEmpty());
+        net.net.port = 0;
+        CHECK(!net.validate().isEmpty());
+        // seriell ungueltig, aber Typ TCP: nur Netz-Gruppe wird geprueft
+        net.net.port = 502;
+        net.serial.baudRate = -1;
+        CHECK(net.validate().isEmpty());
+
+        QList<mbdef::DeviceBinding> b;
+        b << mbdef::DeviceBinding{ "A", "COM-Bus", { 1 } }
+          << mbdef::DeviceBinding{ "B", "COM-Bus", { 2, 3 } }
+          << mbdef::DeviceBinding{ "A", "LAN", {} };
+        const QStringList devs = { "A", "B" }, ports = { "COM-Bus", "LAN" };
+        CHECK(mbdef::validateBindings(b, devs, ports).isEmpty());
+
+        QList<mbdef::DeviceBinding> clash = b;
+        clash << mbdef::DeviceBinding{ "B", "COM-Bus", { 1 } };   // Unit 1 gehoert schon A
+        CHECK(!mbdef::validateBindings(clash, devs, ports).isEmpty());
+
+        QList<mbdef::DeviceBinding> unknown = b;
+        unknown << mbdef::DeviceBinding{ "X", "LAN", { 5 } } << mbdef::DeviceBinding{ "A", "Nix", { 5 } };
+        CHECK(mbdef::validateBindings(unknown, devs, ports).size() == 2);
+
+        // ohne eigene Unit zaehlt die Default-Unit des Devices
+        QList<mbdef::DeviceBinding> def2;
+        def2 << mbdef::DeviceBinding{ "A", "LAN", {} } << mbdef::DeviceBinding{ "B", "LAN", {} };
+        CHECK(!mbdef::validateBindings(def2, devs, ports).isEmpty());           // beide Unit 1
+        QHash<QString, quint8> du; du["A"] = 1; du["B"] = 2;
+        CHECK(mbdef::validateBindings(def2, devs, ports, du).isEmpty());
     }
 
     std::printf("%d checks, %d failed\n", g_n, g_fail);
