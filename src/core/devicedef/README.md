@@ -20,12 +20,23 @@ Entwurf einer gemeinsamen Device-Beschreibung für Client und Server. Nicht geba
 - Swap und Register order gelten pro Device.
 - Speichergröße des Servers wird aus der Registerliste abgeleitet; Override nur im Server-Projekt.
 
-## Offen / ungeprüft
+## Stand
 
-- Werte von `mb::Format`, `mb::SwapData` usw. nicht geprüft; XML-Werte in `example.mbdev` sind Platzhalter.
-- Default-Zahlen in `core_devicedef.h` sind Platzhalter, müssen aus `mbCoreDevice::Defaults` kommen.
-- `DeviceFile::load/save`, `DeviceDef::validate()` und `isSerial()` sind nur deklariert.
-- Nicht kompiliert.
+Umgesetzt und getestet (`test/devicedef_test.cpp`, 74 Prüfungen, gebaut gegen Qt 5.15 und das echte `mbcore.h`):
+
+- `DeviceDef::validate()`: Name, Limits, eindeutige Registernamen, Typ passt zum Bereich, Adressbereich, keine Überlappung.
+- `DeviceDef::derivedCount()`: Speichergröße je Bereich aus der Registerliste.
+- `DeviceFile::read/write/load/save`: XML, Schema-Version, strenge Fehlermeldungen mit Zeilennummer, `save()` atomar und nur für gültige Devices.
+- Das Device-File speichert den Datentyp (`RegisterType`). `mb::Format` mischt Typ und Zahlenbasis (`Dec16`/`UDec16`/`Hex16`), deshalb gehört es in die Ansicht (`ViewItemDef::formatOverride`).
+
+Test ausführen: `MODBUSLIB=/pfad/zu/ModbusLib ./test/run_test.sh` (ModbusLib wird gebraucht, weil der Submodul `modbus` im Fork leer ist).
+
+## Offen
+
+- Nicht eingebunden in `core.pro`/`CMakeLists.txt`, kein Builder und keine GUI nutzt das Format bisher.
+- `core_portdef.h` und `core_projectdef.h` kompilieren (Syntaxprüfung), haben aber keine Implementierung und keinen Test; `isSerial()` ist nur deklariert.
+- Import bestehender Projekt-/Device-XML-Dateien ist nicht umgesetzt.
+- Die Defaults in `DeviceDef` stimmen mit `mbCoreDevice::Defaults` überein (so gelesen), sind aber nicht daran gekoppelt.
 
 ## Lizenz
 

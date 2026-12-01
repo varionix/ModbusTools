@@ -56,9 +56,10 @@ struct ViewItemDef
     MemoryType memory  = MemoryType::HoldingRegisters4x;
     quint16    address = 0;
 
-    // Format: Standard aus der Registerliste; hier optional ueberschrieben, z.B. zwei UInt16 als Float
+    // Darstellung: Standard = defaultFormat(RegisterDef::type). Hier optional ueberschrieben, z.B. UInt16
+    // als Hex oder zwei UInt16-Register als Float. Die Ansicht nutzt mb::Format (Typ + Zahlenbasis).
     bool       hasFormatOverride = false;
-    mb::Format formatOverride;
+    mb::Format formatOverride    = mb::UDec16;
 
     // nur Client
     quint32    period = 0;

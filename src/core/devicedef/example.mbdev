@@ -3,23 +3,20 @@
 <mbdevice schema="1">
   <name>Druckfuehler</name>
   <defaultUnit>1</defaultUnit>
-
   <limits>
+    <maxReadCoils>2000</maxReadCoils>
+    <maxReadDiscreteInputs>2000</maxReadDiscreteInputs>
     <maxReadHoldingRegisters>125</maxReadHoldingRegisters>
     <maxReadInputRegisters>125</maxReadInputRegisters>
+    <maxWriteMultipleCoils>1968</maxWriteMultipleCoils>
     <maxWriteMultipleRegisters>123</maxWriteMultipleRegisters>
   </limits>
-
-  <order>
-    <swapBytes>none</swapBytes>
-    <registerOrder>default</registerOrder>
-  </order>
-
+  <data swapBytes="SwapNo" registerOrder="R0R1R2R3" byteArrayFormat="Hex" byteArraySeparator="\s" stringLengthType="ZeroEnded" stringEncoding="UTF-8"/>
   <registers>
-    <register name="Druck"       memory="3x" address="0" format="float32" unit="mbar" comment=""/>
-    <register name="Temperatur"  memory="3x" address="2" format="float32" unit="C"/>
-    <register name="Sollwert"    memory="4x" address="0" format="float32" unit="mbar"/>
-    <register name="Seriennr"    memory="4x" address="100" format="string" length="8"/>
-    <register name="Fehlerbit"   memory="1x" address="0"  format="bool"/>
+    <register name="Druck" memory="3x" address="0" type="float" unit="mbar"/>
+    <register name="Temperatur" memory="3x" address="2" type="float" unit="C"/>
+    <register name="Sollwert" memory="4x" address="0" type="float" unit="mbar" comment="Regelsollwert"/>
+    <register name="Seriennr" memory="4x" address="100" type="string" length="8"/>
+    <register name="Fehlerbit" memory="1x" address="0" type="bool"/>
   </registers>
 </mbdevice>
