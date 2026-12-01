@@ -309,6 +309,39 @@ void mbClientUi::menuSlotPortDelete()
     }
 }
 
+// Same unit twice on one port is not allowed (one device is not polled twice).
+// Returns false and informs the user if another device of port already uses unit.
+static bool checkUnitFree(QWidget *parent, const mbClientPort *port, const MBSETTINGS &s, const mbClientDevice *except)
+{
+    const QString &key = mbClientDevice::Strings::instance().unit;
+    if (!port || !s.contains(key))
+        return true;
+    const int unit = s.value(key).toInt();
+    Q_FOREACH (const mbClientDevice *d, port->devices())
+    {
+        if (d != except && d->unit() == unit)
+        {
+            QMessageBox::warning(parent, QStringLiteral("Device"),
+                                 QString("Unit %1 on port '%2' is already used by device '%3'.")
+                                     .arg(unit).arg(port->name(), d->name()));
+            return false;
+        }
+    }
+    return true;
+}
+
+void mbClientUi::setProject(mbCoreProject *project)
+{
+    mbCoreUi::setProject(project);
+    if (project)
+    {
+        const QStringList problems = reinterpret_cast<mbClientProject*>(project)->unitConflicts();
+        if (!problems.isEmpty())
+            QMessageBox::warning(this, QStringLiteral("Project"),
+                                 QStringLiteral("The project has conflicting device units:\n") + problems.join(QLatin1Char('\n')));
+    }
+}
+
 void mbClientUi::menuSlotPortNewDevice()
 {
     if (core()->isRunning())
@@ -321,6 +354,8 @@ void mbClientUi::menuSlotPortNewDevice()
     MBSETTINGS s = dialogs()->getDevice(o, QStringLiteral("New Device"));
     if (s.count())
     {
+        if (!checkUnitFree(this, port, s, nullptr))
+            return;
         mbClientProject* project = core()->project();
         mbClientDevice* d = new mbClientDevice;
         d->setSettings(s);
@@ -378,6 +413,8 @@ void mbClientUi::menuSlotDeviceNew()
                 QString portName = var.toString();
                 port = project->port(portName);
                 if (!port)
+                    return;
+                if (!checkUnitFree(this, port, s, nullptr))
                     return;
             }
             else
@@ -604,6 +641,14 @@ void mbClientUi::editDevice(mbClientDevice *device)
         mbClientProject* project = core()->project();
         QVariant var = s.value(mbClientDevice::Strings::instance().portName);
         MBSETTINGS ps = var.value<MBSETTINGS>();
+        if (ps.isEmpty()) // existing target port (a new port has no devices yet)
+        {
+            mbClientPort *target = project->port(var.toString());
+            if (!target)
+                target = device->port();
+            if (!checkUnitFree(this, target, s, device))
+                return;
+        }
         if (!ps.isEmpty()) // create new port
         {
             mbClientPort *newPort = new mbClientPort();

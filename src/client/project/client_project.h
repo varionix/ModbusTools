@@ -42,6 +42,10 @@ public:
     explicit mbClientProject(QObject *parent = nullptr);
     virtual ~mbClientProject();
 
+public: // consistency
+    // Problems of the device/port/unit assignment (empty = ok), e.g. the same unit used twice on one port.
+    QStringList unitConflicts() const;
+
 public: // ports
     using mbCoreProject::portIndex;
     using mbCoreProject::portAdd;

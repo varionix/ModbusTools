@@ -22,6 +22,10 @@
 */
 #include "client_project.h"
 
+#include <devicedef/core_portdef.h>
+#include "client_port.h"
+#include "client_device.h"
+
 mbClientProject::mbClientProject(QObject *parent) :
     mbCoreProject(parent)
 {
@@ -31,3 +35,18 @@ mbClientProject::~mbClientProject()
 {
 }
 
+QStringList mbClientProject::unitConflicts() const
+{
+    QStringList deviceNames, portNames;
+    QList<mbdef::DeviceBinding> bindings;
+    Q_FOREACH (mbClientPort *port, ports())
+    {
+        portNames.append(port->name());
+        Q_FOREACH (mbClientDevice *device, port->devices())
+        {
+            deviceNames.append(device->name());
+            bindings.append(mbdef::DeviceBinding{ device->name(), port->name(), { device->unit() } });
+        }
+    }
+    return mbdef::validateBindings(bindings, deviceNames, portNames);
+}

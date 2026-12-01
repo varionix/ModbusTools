@@ -124,6 +124,7 @@ private Q_SLOTS:
     void contextMenuDevice(mbClientDevice *device);
 
 private:
+    void setProject(mbCoreProject *project) override;
     void editPort(mbCorePort *port);
     void editDevice(mbClientDevice *device);
     void importDomProject(mbCoreDomProject *dom) override;
