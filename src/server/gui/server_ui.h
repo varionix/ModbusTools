@@ -210,6 +210,7 @@ private Q_SLOTS:
     void scriptWindowShow();
 
 private:
+    void setProject(mbCoreProject *project) override;
     void editPortPrivate(mbServerPort *port);
     void editDeviceRefPrivate(mbServerDeviceRef *device);
     void editDevicePrivate(mbServerDevice *device);

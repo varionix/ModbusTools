@@ -174,7 +174,23 @@ void mbServerBuilder::fillPort(mbCorePort *obj, const mbCoreDomPort *dom)
         {
             mbServerDeviceRef *ref = new mbServerDeviceRef(dev);
             ref->setUnitsStr(domDeviceRef->units());
+            bool unitsOk = false;
+            const QList<quint8> wanted = mb::toUnitsList(domDeviceRef->units(), &unitsOk);
             port->deviceAdd(ref);
+            // the port keeps every unit only once; report units that were dropped
+            if (unitsOk && !wanted.isEmpty())
+            {
+                QStringList lost;
+                Q_FOREACH (quint8 u, wanted)
+                {
+                    mbServerDeviceRef *owner = port->deviceByUnit(u);
+                    if (owner != ref)
+                        lost.append(owner ? QString("%1 (used by '%2')").arg(u).arg(owner->name()) : QString::number(u));
+                }
+                if (lost.count())
+                    project()->addLoadWarning(QString("Port '%1', device '%2': unit(s) %3 not assigned")
+                                                  .arg(port->name(), dev->name(), lost.join(QStringLiteral(", "))));
+            }
         }
     }
 }

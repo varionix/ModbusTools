@@ -512,6 +512,40 @@ void mbServerUi::menuSlotPortDelete()
     }
 }
 
+// One unit may belong to only one device per port. Informs the user and returns false
+// if one of unitsStr is already used by another device reference of port.
+static bool checkUnitsFree(QWidget *parent, const mbServerPort *port, const QString &unitsStr, const mbServerDeviceRef *except)
+{
+    bool ok = false;
+    const QList<quint8> units = mb::toUnitsList(unitsStr, &ok);
+    if (!port || !ok)
+        return true;
+    Q_FOREACH (quint8 unit, units)
+    {
+        const mbServerDeviceRef *ref = port->deviceByUnit(unit);
+        if (ref && ref != except)
+        {
+            QMessageBox::warning(parent, QStringLiteral("Device"),
+                                 QString("Unit %1 on port '%2' is already used by device '%3'.")
+                                     .arg(unit).arg(port->name(), ref->name()));
+            return false;
+        }
+    }
+    return true;
+}
+
+void mbServerUi::setProject(mbCoreProject *project)
+{
+    mbCoreUi::setProject(project);
+    if (project)
+    {
+        const QStringList warnings = reinterpret_cast<mbServerProject*>(project)->takeLoadWarnings();
+        if (!warnings.isEmpty())
+            QMessageBox::warning(this, QStringLiteral("Project"),
+                                 QStringLiteral("Some device units could not be assigned when loading:\n") + warnings.join(QLatin1Char('\n')));
+    }
+}
+
 void mbServerUi::menuSlotPortDeviceNew()
 {
     if (core()->isRunning())
@@ -529,6 +563,8 @@ void mbServerUi::menuSlotPortDeviceNew()
     MBSETTINGS v = dialogs()->getDevice(o, "New Device Reference");
     if (v.count())
     {
+        if (!checkUnitsFree(this, port, v.value(mbServerDeviceRef::Strings::instance().units).toString(), nullptr))
+            return;
         mbServerDevice *device = new mbServerDevice(project);
         mbServerDeviceRef *deviceRef = new mbServerDeviceRef(device);
         deviceRef->setSettings(v);
@@ -565,6 +601,8 @@ void mbServerUi::menuSlotPortDeviceAdd()
         {
             s.remove(sDeviceRef.name);
             mbServerDeviceRef *deviceRef = port->deviceRef(device);
+            if (!checkUnitsFree(this, port, s.value(sDeviceRef.units).toString(), deviceRef))
+                return;
             if (deviceRef)
             {
                 QString units = s.value(sDeviceRef.units).toString();
@@ -1348,6 +1386,8 @@ void mbServerUi::editDeviceRefPrivate(mbServerDeviceRef *device)
     MBSETTINGS s = dialogs()->getDevice(o, QStringLiteral("Edit Device Reference"));
     if (s.count())
     {
+        if (!checkUnitsFree(this, device->port(), s.value(mbServerDeviceRef::Strings::instance().units).toString(), device))
+            return;
         device->setSettings(s);
         device->device()->setRegisters(s.value(mbServerDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         m_project->setModifiedFlag(true);

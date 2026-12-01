@@ -41,6 +41,10 @@ public:
     explicit mbServerProject(QObject *parent = nullptr);
     ~mbServerProject();
 
+public: // load warnings (not saved): problems found while the project was built from a file
+    inline void addLoadWarning(const QString &text) { m_loadWarnings.append(text); }
+    inline QStringList takeLoadWarnings() { QStringList r = m_loadWarnings; m_loadWarnings.clear(); return r; }
+
 public: // ports
     using mbCoreProject::portIndex;
     using mbCoreProject::portAdd;
@@ -137,6 +141,9 @@ Q_SIGNALS:
 private Q_SLOTS:
     void slotSimActionChanged();
     void slotScriptModuleChanged();
+
+private:
+    QStringList m_loadWarnings;
 
 private: // actions
     QList<mbServerSimAction*> m_simActions;

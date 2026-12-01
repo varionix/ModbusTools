@@ -49,7 +49,8 @@ Tests:
 ## Offen
 
 - Client: Dieselbe Unit an einem Port bei zwei Devices wird beim Anlegen und Bearbeiten abgelehnt (Meldung, nichts wird übernommen). Beim Laden eines Projekts gibt es nur eine Warnung (`mbClientProject::unitConflicts()`), damit alte Dateien öffnen.
-- Server: Prüfung noch nicht angeschlossen. Das Projekt-Dateiformat speichert Bindings weiterhin wie vorher (Client `portName`+`unit`, Server `mbServerDeviceRef`).
+- Server: `mbServerPort` verwirft doppelte Units schon lange still (und vergibt bei völligem Konflikt selbst eine freie). Jetzt weist die GUI beim Anlegen, Hinzufügen und Bearbeiten einer Device-Referenz einen Konflikt mit Meldung ab. Beim Laden meldet der Builder verworfene Units als Warnung (`mbServerProject::takeLoadWarnings()`), statt sie still zu verlieren.
+- Das Projekt-Dateiformat speichert Bindings weiterhin wie vorher (Client `portName`+`unit`, Server `mbServerDeviceRef`).
 - Bestehender Mangel (nicht geändert): `~mbCoreDevice()` löscht `m_stat`, das nur die Unterklassen anlegen; ein reines `mbCoreDevice` stürzt beim Löschen ab.
 - `core_projectdef.h` (Server-Einstellungen, Ansicht) kompiliert (Syntaxprüfung), hat aber keine Implementierung und keinen Test.
 - Import bestehender Projekt-/Device-XML-Dateien ist nicht umgesetzt.
