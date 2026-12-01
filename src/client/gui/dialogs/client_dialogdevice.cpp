@@ -34,6 +34,8 @@
 #include <project/client_port.h>
 #include <project/client_device.h>
 
+#include <gui/dialogs/core_registereditor.h>
+
 mbClientDialogDevice::Strings::Strings() :
     mbCoreDialogDevice::Strings(),
     createDeviceForPort(QStringLiteral("create_device_for_port")),
@@ -80,6 +82,7 @@ mbClientDialogDevice::mbClientDialogDevice(QWidget *parent) :
     m_ui.buttonBox                   = ui->buttonBox                  ;
 
     initializeBaseUi();
+    initializeRegisterEditor(ui->tabWidget, 1);
 
     // Unit
     sp = ui->spUnit;
@@ -252,6 +255,8 @@ void mbClientDialogDevice::fillForm(const MBSETTINGS &m)
     {
         ui->cmbPort->setEnabled(false);
         setPortName(it.value().toString());
+        if (m_ui.registerEditor)
+            m_ui.registerEditor->setRegisters(QList<mbdef::RegisterDef>());
     }
     else
     {

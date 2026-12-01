@@ -54,6 +54,7 @@ set(HEADERS
     gui/dialogs/core_dialogproject.h
     gui/dialogs/core_dialogport.h
     gui/dialogs/core_dialogdevice.h
+    gui/dialogs/core_registereditor.h
     gui/dialogs/core_dialogdataview.h
     gui/dialogs/core_dialogdataviewitem.h
     gui/dialogs/core_dialogvaluelist.h
@@ -110,6 +111,7 @@ set(SOURCES
     gui/dialogs/core_dialogproject.cpp
     gui/dialogs/core_dialogport.cpp          
     gui/dialogs/core_dialogdevice.cpp        
+    gui/dialogs/core_registereditor.cpp
     gui/dialogs/core_dialogdataview.cpp      
     gui/dialogs/core_dialogdataviewitem.cpp  
     gui/dialogs/core_dialogvaluelist.cpp

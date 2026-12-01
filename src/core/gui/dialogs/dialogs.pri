@@ -7,6 +7,7 @@ HEADERS += \
     $$PWD/core_dialogproject.h          \
     $$PWD/core_dialogport.h             \
     $$PWD/core_dialogdevice.h           \
+    $$PWD/core_registereditor.h         \
     $$PWD/core_dialogdataview.h         \
     $$PWD/core_dialogdataviewitem.h     \
     $$PWD/core_dialogreplace.h \
@@ -19,6 +20,7 @@ SOURCES += \
     $$PWD/core_dialogproject.cpp        \
     $$PWD/core_dialogport.cpp           \
     $$PWD/core_dialogdevice.cpp         \
+    $$PWD/core_registereditor.cpp       \
     $$PWD/core_dialogdataview.cpp       \
     $$PWD/core_dialogdataviewitem.cpp   \
     $$PWD/core_dialogreplace.cpp \

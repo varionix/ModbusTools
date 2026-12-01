@@ -33,6 +33,7 @@
 #include <project/server_deviceref.h>
 
 #include <gui/widgets/core_addresswidget.h>
+#include <gui/dialogs/core_registereditor.h>
 
 mbServerDialogDevice::Strings::Strings() :
     mode (QStringLiteral("device_dialog_mode"))
@@ -85,6 +86,7 @@ mbServerDialogDevice::mbServerDialogDevice(QWidget *parent) :
     m_ui.buttonBox                   = ui->buttonBox                  ;
 
     initializeBaseUi();
+    initializeRegisterEditor(ui->tabDevice, 1);
 
     // Units
     ln = ui->lnUnits;
@@ -323,6 +325,8 @@ void mbServerDialogDevice::setEditEnabled(bool enabled)
     ui->tabSettings->setEnabled(enabled);
     ui->tabAdvanced->setEnabled(enabled);
     ui->tabData    ->setEnabled(enabled);
+    if (m_ui.registerEditor)
+        m_ui.registerEditor->setEnabled(enabled);
 }
 
 mb::Address mbServerDialogDevice::modbusExceptionStatusAddress() const

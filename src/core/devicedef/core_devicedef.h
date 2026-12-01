@@ -14,6 +14,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QMetaType>
 #include <QString>
 #include <QStringList>
 
@@ -121,13 +122,13 @@ struct MBTOOLS_EXPORT DeviceDef
     int derivedCount(MemoryType t) const;
 };
 
-// Laden/Speichern der Device-Datei. Beide Programme nutzen genau diese Klasse.
-// load() liefert nur gueltige Devices (ruft validate() auf), save() schreibt nur gueltige.
 // <registers>-Element (Reader steht auf dem Start-Tag, danach auf dessen Ende).
 // Fehler werden mit Zeilennummer an errs angehaengt; out wird nur ohne neue Fehler gesetzt.
 MBTOOLS_EXPORT bool readRegisters(QXmlStreamReader &xml, QList<RegisterDef> &out, QStringList &errs);
 MBTOOLS_EXPORT void writeRegisters(QXmlStreamWriter &xml, const QList<RegisterDef> &registers);
 
+// Laden/Speichern der Device-Datei. Beide Programme nutzen genau diese Klasse.
+// load() liefert nur gueltige Devices (ruft validate() auf), save() schreibt nur gueltige.
 class MBTOOLS_EXPORT DeviceFile
 {
 public:
@@ -141,5 +142,7 @@ public:
 };
 
 } // namespace mbdef
+
+Q_DECLARE_METATYPE(QList<mbdef::RegisterDef>)
 
 #endif // CORE_DEVICEDEF_H

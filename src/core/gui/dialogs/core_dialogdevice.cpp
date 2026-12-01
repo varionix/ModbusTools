@@ -28,13 +28,18 @@
 #include <QSpinBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QMessageBox>
+#include <QTabWidget>
 
 #include <core_global.h>
 #include <project/core_device.h>
 
+#include "core_registereditor.h"
+
 mbCoreDialogDevice::Strings::Strings() : mbCoreDialogEdit::Strings(),
     title(QStringLiteral("Device")),
-    cachePrefix(QStringLiteral("Ui.Dialogs.Device."))
+    cachePrefix(QStringLiteral("Ui.Dialogs.Device.")),
+    registers(QStringLiteral("registers"))
 {
 }
 
@@ -192,6 +197,26 @@ void mbCoreDialogDevice::setCachedSettings(const MBSETTINGS &m)
     it = m.find(prefix+vs.stringEncoding           ); if (it != end) m_ui.cmbStringEncoding          ->setCurrentText(it.value().toString());
 }
 
+void mbCoreDialogDevice::initializeRegisterEditor(QTabWidget *tabs, int index)
+{
+    m_ui.registerEditor = new mbCoreRegisterEditor(tabs);
+    tabs->insertTab(index, m_ui.registerEditor, QStringLiteral("Registers"));
+}
+
+void mbCoreDialogDevice::accept()
+{
+    if (m_ui.registerEditor)
+    {
+        const QStringList errs = m_ui.registerEditor->validate();
+        if (!errs.isEmpty())
+        {
+            QMessageBox::warning(this, windowTitle(), errs.join(QLatin1Char('\n')));
+            return;
+        }
+    }
+    mbCoreDialogEdit::accept();
+}
+
 MBSETTINGS mbCoreDialogDevice::getSettings(const MBSETTINGS &settings, const QString &title)
 {
     Modbus::Settings r;
@@ -229,6 +254,12 @@ void mbCoreDialogDevice::fillForm(const MBSETTINGS &m)
     it = m.find(vs.byteArraySeparator       ); if (it != end) m_ui.lnByteArraySeparator       ->setText       (it.value().toString());
     it = m.find(vs.stringLengthType         ); if (it != end) m_ui.cmbStringLengthType        ->setCurrentText(it.value().toString());
     it = m.find(vs.stringEncoding           ); if (it != end) m_ui.cmbStringEncoding          ->setCurrentText(it.value().toString());
+
+    if (m_ui.registerEditor)
+    {
+        it = m.find(Strings::instance().registers);
+        m_ui.registerEditor->setRegisters(it != end ? it.value().value<QList<mbdef::RegisterDef> >() : QList<mbdef::RegisterDef>());
+    }
 }
 
 void mbCoreDialogDevice::fillData(MBSETTINGS &m) const
@@ -248,5 +279,7 @@ void mbCoreDialogDevice::fillData(MBSETTINGS &m) const
     m[vs.byteArraySeparator       ] = m_ui.lnByteArraySeparator       ->text        ();
     m[vs.stringLengthType         ] = m_ui.cmbStringLengthType        ->currentText ();
     m[vs.stringEncoding           ] = m_ui.cmbStringEncoding          ->currentText ();
+    if (m_ui.registerEditor)
+        m[Strings::instance().registers] = QVariant::fromValue(m_ui.registerEditor->registers());
 }
 

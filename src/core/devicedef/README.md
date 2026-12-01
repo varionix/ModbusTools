@@ -35,17 +35,18 @@ Eingebunden (Client und Server bauen, CMake und qmake):
 - `mbCoreDevice` hält die Registerliste und hat `deviceDef()/setDeviceDef()`; `mbClientDevice` bildet `unit` auf `defaultUnit` ab.
 - Projekt-XML speichert die Liste als `<registers>` im `<device>`; alte Dateien ohne `<registers>` lesen wie vorher. Ist `<registers>` ungültig, wird eine Warnung ausgegeben und die Liste bleibt leer.
 - `mbCoreBuilder::importDevice/exportDevice` nehmen bei Endung `.mbdev` den neuen Weg, sonst wie bisher XML. Dialog-Filter „Device files (*.mbdev)“ steht in Client und Server zuerst.
+- Edit-Device-Dialog (Client und Server): neuer Tab „Registers“ (`mbCoreRegisterEditor`) mit Name, Bereich, Adresse (0-basiert), Typ, Länge, Unit, Kommentar. Bit-Bereiche erzwingen Bool, die Länge gilt nur für byteArray/string, Fehler werden live angezeigt und OK ist bei ungültiger Liste gesperrt.
 - Server: `.mbdev` überträgt nur die gemeinsamen Felder; Server-Felder (Count, Skripte, Delay …) bleiben im Projekt.
 
 Tests:
 
 - `MODBUSLIB=/pfad/zu/ModbusLib ./test/run_test.sh` (74 Prüfungen, ModbusLib wird gebraucht, weil der Submodul `modbus` im Fork leer ist).
-- `BUILD=/pfad/zu/build/Release MODBUSLIB=/pfad/zu/ModbusLib ./test/run_integration.sh` (22 Prüfungen gegen die gebaute `libmbcore`).
-- Nicht getestet: die GUI-Dialoge (Import/Export per Menü) und ein Windows-Build.
+- `BUILD=/pfad/zu/build/Release MODBUSLIB=/pfad/zu/ModbusLib ./test/run_integration.sh` (33 Prüfungen gegen die gebaute `libmbcore`, inkl. Registereditor; schreibt ein Bild nach `/tmp/registereditor.png`).
+- Nicht getestet: der komplette Dialog per Klick (nur der Editor einzeln), Import/Export per Menü und ein Windows-Build.
 
 ## Offen
 
-- Die GUI zeigt die Registerliste noch nicht an und bearbeitet sie nicht; Port/Binding aus `core_portdef.h` sind nicht angebunden.
+- Port/Binding aus `core_portdef.h` sind nicht angebunden.
 - Bestehender Mangel (nicht geändert): `~mbCoreDevice()` löscht `m_stat`, das nur die Unterklassen anlegen; ein reines `mbCoreDevice` stürzt beim Löschen ab.
 - `core_portdef.h` und `core_projectdef.h` kompilieren (Syntaxprüfung), haben aber keine Implementierung und keinen Test; `isSerial()` ist nur deklariert.
 - Import bestehender Projekt-/Device-XML-Dateien ist nicht umgesetzt.

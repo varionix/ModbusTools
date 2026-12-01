@@ -29,6 +29,8 @@ class QLineEdit;
 class QSpinBox;
 class QComboBox;
 class QDialogButtonBox;
+class QTabWidget;
+class mbCoreRegisterEditor;
 
 class MBTOOLS_EXPORT mbCoreDialogDevice : public mbCoreDialogEdit
 {
@@ -37,6 +39,7 @@ public:
     {
         const QString title;
         const QString cachePrefix;
+        const QString registers; // key of the register list (QList<mbdef::RegisterDef>) in the settings passed to/from the dialog
         Strings();
         static const Strings &instance();
     };
@@ -46,6 +49,9 @@ public:
 
 protected:
     void initializeBaseUi();
+    // Adds the "Registers" tab (register list editor) to tabs at index.
+    void initializeRegisterEditor(QTabWidget *tabs, int index);
+    void accept() override;
 
 public:
     MBSETTINGS cachedSettings() const override;
@@ -75,6 +81,7 @@ protected:
         QComboBox        *cmbStringLengthType        ;
         QComboBox        *cmbStringEncoding          ;
         QDialogButtonBox *buttonBox                  ;
+        mbCoreRegisterEditor *registerEditor         ;
     } m_ui;
 };
 

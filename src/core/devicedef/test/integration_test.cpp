@@ -3,9 +3,13 @@
 #include <cstdio>
 
 #include <QBuffer>
-#include <QCoreApplication>
+#include <QApplication>
+#include <QComboBox>
+#include <QTableWidget>
+#include <QPixmap>
 #include <QTemporaryDir>
 
+#include <gui/dialogs/core_registereditor.h>
 #include <project/core_device.h>
 #include <project/core_dom.h>
 
@@ -21,7 +25,7 @@ static mbdef::RegisterDef reg(const char *n, mbdef::MemoryType m, quint16 a, mbd
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
+    QApplication app(argc, argv);
 
     mbdef::DeviceDef def;
     def.name = QStringLiteral("Druckfuehler");
@@ -104,6 +108,40 @@ int main(int argc, char **argv)
     }
     CHECK(dom3.registers().isEmpty());
     CHECK(dom3.name() == QStringLiteral("Alt"));
+
+    // 5) Register-Editor
+    {
+        mbCoreRegisterEditor ed;
+        ed.setRegisters(def.registers);
+        CHECK(ed.registers().size() == 2);
+        CHECK(ed.registers()[0].type == mbdef::RegisterType::Float);
+        CHECK(ed.registers()[1].type == mbdef::RegisterType::String && ed.registers()[1].length == 8);
+        CHECK(ed.registers()[1].address == 10 && ed.registers()[1].memory == mbdef::MemoryType::HoldingRegisters4x);
+        CHECK(ed.validate().isEmpty());
+
+        // Bit-Bereich erzwingt Bool
+        QTableWidget *t = ed.findChild<QTableWidget *>();
+        CHECK(t && t->rowCount() == 2);
+        QComboBox *area = static_cast<QComboBox *>(t->cellWidget(0, 1));
+        area->setCurrentIndex(0); // 0x Coils
+        CHECK(ed.registers()[0].memory == mbdef::MemoryType::Coils0x);
+        CHECK(ed.registers()[0].type == mbdef::RegisterType::Bool);
+        CHECK(ed.validate().isEmpty());
+
+        // doppelter Name wird gemeldet
+        QList<mbdef::RegisterDef> dup = def.registers;
+        dup[1].name = dup[0].name;
+        ed.setRegisters(dup);
+        CHECK(!ed.validate().isEmpty());
+
+        // ungueltige Liste darf nicht durch den Editor "repariert" werden
+        CHECK(ed.registers()[1].name == dup[0].name);
+
+        ed.setRegisters(def.registers);
+        ed.resize(900, 300);
+        ed.show();
+        ed.grab().save("/tmp/registereditor.png");
+    }
 
     std::printf("%d checks, %d failed\n", g_n, g_fail);
     return g_fail ? 1 : 0;

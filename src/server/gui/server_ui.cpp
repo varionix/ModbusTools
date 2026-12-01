@@ -532,6 +532,7 @@ void mbServerUi::menuSlotPortDeviceNew()
         mbServerDevice *device = new mbServerDevice(project);
         mbServerDeviceRef *deviceRef = new mbServerDeviceRef(device);
         deviceRef->setSettings(v);
+        device->setRegisters(v.value(mbServerDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         project->deviceAdd(device);
         port->deviceAdd(deviceRef);
         m_project->setModifiedFlag(true);
@@ -627,6 +628,7 @@ void mbServerUi::menuSlotDeviceNew()
     {
         mbServerDevice *d = new mbServerDevice(project);
         d->setSettings(v);
+        d->setRegisters(v.value(mbServerDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         project->deviceAdd(d);
         m_project->setModifiedFlag(true);
     }
@@ -1342,10 +1344,12 @@ void mbServerUi::editDeviceRefPrivate(mbServerDeviceRef *device)
 
     MBSETTINGS o = device->settings();
     o[sDialog.mode] = mbServerDialogDevice::EditDeviceRef;
+    o[sDialog.registers] = QVariant::fromValue(device->device()->registers());
     MBSETTINGS s = dialogs()->getDevice(o, QStringLiteral("Edit Device Reference"));
     if (s.count())
     {
         device->setSettings(s);
+        device->device()->setRegisters(s.value(mbServerDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         m_project->setModifiedFlag(true);
     }
 }
@@ -1353,10 +1357,12 @@ void mbServerUi::editDeviceRefPrivate(mbServerDeviceRef *device)
 void mbServerUi::editDevicePrivate(mbServerDevice *device)
 {
     MBSETTINGS o = device->settings();
+    o[mbServerDialogDevice::Strings::instance().registers] = QVariant::fromValue(device->registers());
     MBSETTINGS s = dialogs()->getDevice(o, QStringLiteral("Edit Device"));
     if (s.count())
     {
         device->setSettings(s);
+        device->setRegisters(s.value(mbServerDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         m_project->setModifiedFlag(true);
     }
 }

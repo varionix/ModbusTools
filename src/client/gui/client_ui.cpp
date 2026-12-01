@@ -324,6 +324,7 @@ void mbClientUi::menuSlotPortNewDevice()
         mbClientProject* project = core()->project();
         mbClientDevice* d = new mbClientDevice;
         d->setSettings(s);
+        d->setRegisters(s.value(mbClientDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         port->deviceAdd(d);
         project->deviceAdd(d);
         m_project->setModifiedFlag(true);
@@ -390,6 +391,7 @@ void mbClientUi::menuSlotDeviceNew()
             }
             mbClientDevice* d = new mbClientDevice;
             d->setSettings(s);
+            d->setRegisters(s.value(mbClientDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
             port->deviceAdd(d);
             project->deviceAdd(d);
             m_project->setModifiedFlag(true);
@@ -595,6 +597,7 @@ void mbClientUi::editPort(mbCorePort *port)
 void mbClientUi::editDevice(mbClientDevice *device)
 {
     MBSETTINGS o = device->settings();
+    o[mbClientDialogDevice::Strings::instance().registers] = QVariant::fromValue(device->registers());
     MBSETTINGS s = dialogs()->getDevice(o, QStringLiteral("Edit Device"));
     if (s.count())
     {
@@ -623,6 +626,7 @@ void mbClientUi::editDevice(mbClientDevice *device)
             }
         }
         device->setSettings(s);
+        device->setRegisters(s.value(mbClientDialogDevice::Strings::instance().registers).value<QList<mbdef::RegisterDef> >());
         m_project->setModifiedFlag(true);
     }
 }
