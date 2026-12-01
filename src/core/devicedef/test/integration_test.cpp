@@ -12,6 +12,8 @@
 #include <gui/dialogs/core_registereditor.h>
 #include <project/core_device.h>
 #include <project/core_port.h>
+#include <project/core_dataview.h>
+#include <core_global.h>
 #include <project/core_dom.h>
 
 static int g_fail = 0, g_n = 0;
@@ -25,6 +27,11 @@ static mbdef::RegisterDef reg(const char *n, mbdef::MemoryType m, quint16 a, mbd
 }
 
 namespace {
+struct TestItem : mbCoreDataViewItem
+{
+    QVariant value() const override { return QVariant(); }
+    void setValue(const QVariant &) override {}
+};
 struct TestPort : mbCorePort
 {
     QString extendedName() const override { return name(); }
@@ -215,6 +222,39 @@ int main(int argc, char **argv)
         CHECK(!mbdef::validateBindings(def2, devs, ports).isEmpty());           // beide Unit 1
         QHash<QString, quint8> du; du["A"] = 1; du["B"] = 2;
         CHECK(mbdef::validateBindings(def2, devs, ports, du).isEmpty());
+    }
+
+    // 7) Datenansicht-Eintrag aus Register
+    {
+        mbCoreDataViewItem *item = new TestItem; // wie oben: nicht geloescht
+        item->setRegister(def.registers[0]); // Druck: 3x, Adresse 0, Float, Unit leer
+        CHECK(item->addressType() == Modbus::Memory_3x && item->addressOffset() == 0);
+        CHECK(item->format() == mb::Float);
+        CHECK(item->comment() == QStringLiteral("Druck"));
+        CHECK(item->length() == 2); // Float = 2 Register
+
+        mbdef::RegisterDef str = def.registers[1]; // Name: 4x, Adresse 10, String, 8 Register
+        str.unit = QStringLiteral("txt");
+        item->setRegister(str);
+        CHECK(item->addressType() == Modbus::Memory_4x && item->addressOffset() == 10);
+        CHECK(item->format() == mb::String);
+        CHECK(item->variableLength() == 16); // Bytes
+        CHECK(item->length() == 8);          // wieder 8 Register
+        CHECK(item->comment() == QStringLiteral("Name [txt]"));
+
+        mbdef::RegisterDef coil = reg("Flag", mbdef::MemoryType::Coils0x, 5, mbdef::RegisterType::Bool);
+        item->setRegister(coil);
+        CHECK(item->addressType() == Modbus::Memory_0x && item->addressOffset() == 5);
+        CHECK(item->format() == mb::Bool && item->length() == 1);
+
+        // Swap/Order folgen dem Device (nur der Wert "Default" tut das)
+        CHECK(item->swapBytes() == mb::DefaultSwapData);
+        CHECK(item->registerOrder() == mb::DefaultRegisterOrder);
+        item->setDeviceCore(&dev); // dev: Swap Yes, R3R2R1R0, siehe oben
+        CHECK(mb::getSwapBytes(&dev, item->swapBytes()) == mb::SwapYes);
+        CHECK(mb::getRegisterOrder(&dev, item->registerOrder()) == mb::R3R2R1R0);
+        dev.setSwapBytes(mb::SwapNo);
+        CHECK(mb::getSwapBytes(&dev, item->swapBytes()) == mb::SwapNo); // folgt spaeteren Aenderungen
     }
 
     std::printf("%d checks, %d failed\n", g_n, g_fail);

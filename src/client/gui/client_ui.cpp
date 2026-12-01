@@ -39,10 +39,12 @@
 #include <project/client_dataview.h>
 
 #include "dialogs/client_dialogs.h"
+#include "dialogs/client_dialogregisters.h"
 #include "dialogs/client_dialogdevice.h"
 
 #include "project/client_projectui.h"
 #include "dataview/client_dataviewmanager.h"
+#include "dataview/client_dataviewui.h"
 #include "statistics/client_statisticsmanager.h"
 
 #include "client_windowmanager.h"
@@ -56,6 +58,13 @@ mbClientUi::mbClientUi(mbClient *core, QWidget *parent) :
     ui(new Ui::mbClientUi)
 {
     ui->setupUi(this);
+
+    // Data view items created from the register list of a device
+    {
+        QAction *actionFromRegisters = new QAction(QStringLiteral("Items from Registers..."), this);
+        ui->menuDataView->insertAction(ui->actionDataViewItemDelete, actionFromRegisters);
+        connect(actionFromRegisters, &QAction::triggered, this, &mbClientUi::menuSlotDataViewItemsFromRegisters);
+    }
 
     m_helpFile = QStringLiteral("/help/ModbusClient.qhc");
 
@@ -531,6 +540,42 @@ void mbClientUi::menuSlotDataViewItemNew()
 {
     if (!core()->isRunning())
         mbCoreUi::menuSlotDataViewItemNew();
+}
+
+void mbClientUi::menuSlotDataViewItemsFromRegisters()
+{
+    if (core()->isRunning() || !project())
+        return;
+    mbClientDevice *device = nullptr;
+    QList<mbdef::RegisterDef> regs;
+    if (!mbClientDialogRegisters::getRegisters(this, project()->devices(), device, regs))
+    {
+        if (!device && project()->devices().count())
+            QMessageBox::information(this, QStringLiteral("Items from Registers"),
+                                     QStringLiteral("No device with a register list (or nothing selected)."));
+        return;
+    }
+    mbClientDataView *wl = dataViewManager()->activeDataView();
+    if (!wl)
+    {
+        QList<mbCoreDataViewUi*> ls = dataViewManager()->dataViewUisCore();
+        if (ls.count())
+            wl = reinterpret_cast<mbClientDataView*>(ls.first()->dataViewCore());
+        else
+        {
+            wl = reinterpret_cast<mbClientDataView*>(builderCore()->newDataView());
+            projectCore()->dataViewAdd(reinterpret_cast<mbCoreDataView*>(wl));
+        }
+    }
+    Q_FOREACH (const mbdef::RegisterDef &r, regs)
+    {
+        mbClientDataViewItem *item = reinterpret_cast<mbClientDataViewItem*>(builderCore()->newDataViewItem());
+        item->setDevice(device);
+        item->setRegister(r);
+        item->setPeriod(wl->period());
+        wl->itemAdd(item);
+    }
+    m_project->setModifiedFlag(true);
 }
 
 void mbClientUi::menuSlotDataViewItemEdit()

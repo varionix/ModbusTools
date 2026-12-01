@@ -102,6 +102,7 @@ private Q_SLOTS:
     // ----------DATA VIEW---------
     // ----------------------------
     void menuSlotDataViewItemNew    () override;
+    void menuSlotDataViewItemsFromRegisters();
     void menuSlotDataViewItemEdit   () override;
     void menuSlotDataViewItemInsert () override;
     void menuSlotDataViewItemDelete () override;

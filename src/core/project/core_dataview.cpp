@@ -92,6 +92,24 @@ mbCoreDataViewItem::mbCoreDataViewItem(QObject *parent) : QObject(parent)
     m_isDefaultStringEncoding = true;
 }
 
+void mbCoreDataViewItem::setRegister(const mbdef::RegisterDef &reg)
+{
+    static const Modbus::MemoryType memory[] = { Modbus::Memory_0x, Modbus::Memory_1x, Modbus::Memory_3x, Modbus::Memory_4x };
+    setAddress(memory[static_cast<int>(reg.memory)], reg.address);
+    setFormat(mbdef::defaultFormat(reg.type));
+    if (reg.type == mbdef::RegisterType::ByteArray || reg.type == mbdef::RegisterType::String)
+        setVariableLength(reg.length * 2); // length of the register is in registers, the item counts bytes
+    setComment(reg.unit.isEmpty() ? reg.name : QString("%1 [%2]").arg(reg.name, reg.unit));
+    // The item defaults (SwapNo, R0R1R2R3, ...) are fixed values and would override the device.
+    // Only the "Default" values follow the device settings.
+    setSwapBytes(mb::DefaultSwapData);
+    setRegisterOrder(mb::DefaultRegisterOrder);
+    setStringLengthType(mb::DefaultStringLengthType);
+    // No "Default" exists for the byte array format: take the one of the device at creation time.
+    if (m_device)
+        setByteArrayFormat(m_device->byteArrayFormat());
+}
+
 int mbCoreDataViewItem::bitLength() const
 {
     switch (m_address.type())

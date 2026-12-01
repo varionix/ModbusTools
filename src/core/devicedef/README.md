@@ -43,13 +43,14 @@ Eingebunden (Client und Server bauen, CMake und qmake):
 Tests:
 
 - `MODBUSLIB=/pfad/zu/ModbusLib ./test/run_test.sh` (74 Prüfungen, ModbusLib wird gebraucht, weil der Submodul `modbus` im Fork leer ist).
-- `BUILD=/pfad/zu/build/Release MODBUSLIB=/pfad/zu/ModbusLib ./test/run_integration.sh` (54 Prüfungen gegen die gebaute `libmbcore`, inkl. Registereditor; schreibt ein Bild nach `/tmp/registereditor.png`).
-- Nicht getestet: der komplette Dialog per Klick (nur der Editor einzeln), Import/Export per Menü und ein Windows-Build.
+- `BUILD=/pfad/zu/build/Release MODBUSLIB=/pfad/zu/ModbusLib ./test/run_integration.sh` (70 Prüfungen gegen die gebaute `libmbcore`, inkl. Registereditor; schreibt ein Bild nach `/tmp/registereditor.png`).
+- Nicht getestet: der komplette Edit-Device-Dialog per Klick (nur der Editor einzeln), der Menüeintrag „Items from Registers...“ als Ganzes (nur Dialog und Eintragsabbildung einzeln), Import/Export per Menü und ein Windows-Build.
 
 ## Offen
 
 - Client: Dieselbe Unit an einem Port bei zwei Devices wird beim Anlegen und Bearbeiten abgelehnt (Meldung, nichts wird übernommen). Beim Laden eines Projekts gibt es nur eine Warnung (`mbClientProject::unitConflicts()`), damit alte Dateien öffnen.
 - Server: `mbServerPort` verwirft doppelte Units schon lange still (und vergibt bei völligem Konflikt selbst eine freie). Jetzt weist die GUI beim Anlegen, Hinzufügen und Bearbeiten einer Device-Referenz einen Konflikt mit Meldung ab. Beim Laden meldet der Builder verworfene Units als Warnung (`mbServerProject::takeLoadWarnings()`), statt sie still zu verlieren.
+- Ansicht aus Registern (Client): Menü „Data → Items from Registers...“ wählt ein Device mit Registerliste und beliebige Register und legt dafür Einträge in der aktiven Datenansicht an (`mbCoreDataViewItem::setRegister()`: Adresse, Format aus dem Datentyp, Länge, Kommentar = Name [Unit]). Swap, Register order und String length type werden auf „Default“ gesetzt und folgen damit dem Device, auch bei späteren Änderungen. Die festen Item-Standardwerte (SwapNo, R0R1R2R3) würden das Device sonst überstimmen. Das Byte-Array-Format hat kein „Default“ und wird beim Anlegen vom Device kopiert.
 - Das Projekt-Dateiformat speichert Bindings weiterhin wie vorher (Client `portName`+`unit`, Server `mbServerDeviceRef`).
 - Bestehender Mangel (nicht geändert): `~mbCoreDevice()` löscht `m_stat`, das nur die Unterklassen anlegen; ein reines `mbCoreDevice` stürzt beim Löschen ab.
 - `core_projectdef.h` (Server-Einstellungen, Ansicht) kompiliert (Syntaxprüfung), hat aber keine Implementierung und keinen Test.

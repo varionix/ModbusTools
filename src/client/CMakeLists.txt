@@ -27,6 +27,7 @@ set(MBTOOLS_HEADERS
     ${CMAKE_CURRENT_LIST_DIR}/project/client_dataview.h
     gui/dialogs/settings/client_dialogsettings.h
     gui/dialogs/client_dialogdevice.h
+    gui/dialogs/client_dialogregisters.h
     gui/dialogs/client_dialogport.h
     gui/dialogs/client_dialogdataviewitem.h
     gui/dialogs/client_dialogs.h
@@ -88,6 +89,7 @@ set(MBTOOLS_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/project/client_dataview.cpp
     gui/dialogs/settings/client_dialogsettings.cpp
     gui/dialogs/client_dialogdevice.cpp
+    gui/dialogs/client_dialogregisters.cpp
     gui/dialogs/client_dialogport.cpp
     gui/dialogs/client_dialogdataviewitem.cpp
     gui/dialogs/client_dialogs.cpp

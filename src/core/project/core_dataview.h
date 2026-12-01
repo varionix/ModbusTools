@@ -29,6 +29,8 @@
 
 #include "core_device.h"
 
+#include <devicedef/core_devicedef.h>
+
 class mbCoreProject;
 class mbCoreDataView;
 
@@ -112,6 +114,11 @@ public:
 
     inline QString comment() const { return m_comment; }
     inline void setComment(const QString& comment) { m_comment = comment; }
+
+    // Takes address, format, length and comment from a register of a device definition.
+    // Swap, register order and string length type are set to "Default", i.e. they follow the device.
+    // Call setDeviceCore() first so the byte array format can be taken from the device.
+    void setRegister(const mbdef::RegisterDef &reg);
 
     inline int variableLength() const { return m_variableLength; }
     inline void setVariableLength(int len) { m_variableLength = len; }
