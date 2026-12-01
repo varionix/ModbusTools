@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Beispiel: Device-File. Werte sind erfunden, nur zur Veranschaulichung des Aufbaus. -->
+<mbdevice schema="1">
+  <name>Druckfuehler</name>
+  <defaultUnit>1</defaultUnit>
+
+  <limits>
+    <maxReadHoldingRegisters>125</maxReadHoldingRegisters>
+    <maxReadInputRegisters>125</maxReadInputRegisters>
+    <maxWriteMultipleRegisters>123</maxWriteMultipleRegisters>
+  </limits>
+
+  <order>
+    <swapBytes>none</swapBytes>
+    <registerOrder>default</registerOrder>
+  </order>
+
+  <registers>
+    <register name="Druck"       memory="3x" address="0" format="float32" unit="mbar" comment=""/>
+    <register name="Temperatur"  memory="3x" address="2" format="float32" unit="C"/>
+    <register name="Sollwert"    memory="4x" address="0" format="float32" unit="mbar"/>
+    <register name="Seriennr"    memory="4x" address="100" format="string" length="8"/>
+    <register name="Fehlerbit"   memory="1x" address="0"  format="bool"/>
+  </registers>
+</mbdevice>
