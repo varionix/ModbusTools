@@ -48,7 +48,7 @@ Tests:
 
 ## Offen
 
-- Port/Binding aus `core_portdef.h` sind nicht angebunden.
+- Binding ist nur Prüf-Logik; das Projekt-Dateiformat speichert weiterhin Client `portName`+`unit` und Server `mbServerDeviceRef`.
 - Bestehender Mangel (nicht geändert): `~mbCoreDevice()` löscht `m_stat`, das nur die Unterklassen anlegen; ein reines `mbCoreDevice` stürzt beim Löschen ab.
 - `core_projectdef.h` (Server-Einstellungen, Ansicht) kompiliert (Syntaxprüfung), hat aber keine Implementierung und keinen Test.
 - Import bestehender Projekt-/Device-XML-Dateien ist nicht umgesetzt.
