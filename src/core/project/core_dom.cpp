@@ -352,13 +352,29 @@ void mbCoreDomDevice::writeAttributes(mbCoreXmlStreamWriter &/*writer*/) const
 {
 }
 
-bool mbCoreDomDevice::readElement(mbCoreXmlStreamReader &/*reader*/, const QString &/*tag*/)
+bool mbCoreDomDevice::readElement(mbCoreXmlStreamReader &reader, const QString &tag)
 {
+    if (tag == QLatin1String("registers"))
+    {
+        QList<mbdef::RegisterDef> list;
+        QStringList errs;
+        if (mbdef::readRegisters(reader, list, errs))
+            m_registers = list;
+        else
+        {
+            m_registers.clear();
+            Q_FOREACH (const QString &e, errs)
+                reader.raiseWarning(QString("Device registers: %1").arg(e));
+        }
+        return true;
+    }
     return false;
 }
 
-void mbCoreDomDevice::writeElements(mbCoreXmlStreamWriter &/*writer*/) const
+void mbCoreDomDevice::writeElements(mbCoreXmlStreamWriter &writer) const
 {
+    if (!m_registers.isEmpty())
+        mbdef::writeRegisters(writer, m_registers);
 }
 
 

@@ -28,6 +28,8 @@
 
 #include <mbcore.h>
 
+#include <devicedef/core_devicedef.h>
+
 class mbCoreProject;
 
 class MBTOOLS_EXPORT mbCoreDevice : public QObject
@@ -134,6 +136,14 @@ public: // settings
     virtual MBSETTINGS settings() const;
     virtual bool setSettings(const MBSETTINGS& settings);
 
+public: // shared device definition (register list + data/limit settings, see devicedef/)
+    inline const QList<mbdef::RegisterDef> &registers() const { return m_registers; }
+    void setRegisters(const QList<mbdef::RegisterDef> &registers);
+    // Snapshot as DeviceDef (name, limits, data settings, registers). Subclasses add their default unit.
+    virtual mbdef::DeviceDef deviceDef() const;
+    // Applies DeviceDef (name, limits, data settings, registers). Returns false if def is invalid.
+    virtual bool setDeviceDef(const mbdef::DeviceDef &def);
+
 public: // statistics
     inline CoreStatistics statisticsCore() const { QReadLocker locker(&m_statLock); return *m_stat; }
     inline quint32 statCountTx() const { QReadLocker locker(&m_statLock); return m_stat->countTx; }
@@ -189,6 +199,7 @@ protected: // settings
         mb::StringLengthType stringLengthType         ;
         mb::StringEncoding   stringEncoding           ;
     } m_settingsCore;
+    QList<mbdef::RegisterDef> m_registers;
 
 protected: // statistics
     mutable QReadWriteLock m_statLock;

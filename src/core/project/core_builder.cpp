@@ -424,6 +424,7 @@ void mbCoreBuilder::fillPort(mbCorePort *obj, const mbCoreDomPort *dom)
 void mbCoreBuilder::fillDevice(mbCoreDevice *obj, const mbCoreDomDevice *dom)
 {
     obj->setSettings(dom->settings());
+    obj->setRegisters(dom->registers());
 }
 
 void mbCoreBuilder::fillDataView(mbCoreDataView *obj, const mbCoreDomDataView *dom)
@@ -509,6 +510,7 @@ void mbCoreBuilder::fillDomPort(mbCoreDomPort *dom, const mbCorePort *obj)
 void mbCoreBuilder::fillDomDevice(mbCoreDomDevice *dom, const mbCoreDevice *obj)
 {
     dom->setSettings(obj->settings());
+    dom->setRegisters(obj->registers());
 }
 
 void mbCoreBuilder::fillDomDataView(mbCoreDomDataView *dom, const mbCoreDataView *obj)
@@ -547,8 +549,31 @@ mbCorePort *mbCoreBuilder::importPort(const QString &file)
     return nullptr;
 }
 
+static bool isDeviceFile(const QString &file)
+{
+    return file.endsWith(QLatin1Char('.') + QLatin1String(mbdef::DeviceFile::Extension), Qt::CaseInsensitive);
+}
+
 mbCoreDevice *mbCoreBuilder::importDevice(const QString &file)
 {
+    if (isDeviceFile(file))
+    {
+        mbdef::DeviceDef def;
+        QStringList errs;
+        if (!mbdef::DeviceFile::load(file, def, &errs))
+        {
+            setError(QString("%1: %2").arg(file, errs.join(QStringLiteral("; "))));
+            return nullptr;
+        }
+        mbCoreDevice *device = newDevice();
+        if (!device->setDeviceDef(def))
+        {
+            delete device;
+            setError(QString("%1: invalid device definition").arg(file));
+            return nullptr;
+        }
+        return device;
+    }
     QScopedPointer<mbCoreDomDevice> dom(newDomDevice());
     if (loadXml(file, dom.data()))
         return toDevice(dom.data());
@@ -700,6 +725,16 @@ bool mbCoreBuilder::exportPort(const QString &file, mbCorePort *cfg)
 
 bool mbCoreBuilder::exportDevice(const QString &file, mbCoreDevice *cfg)
 {
+    if (isDeviceFile(file))
+    {
+        QStringList errs;
+        if (!mbdef::DeviceFile::save(file, cfg->deviceDef(), &errs))
+        {
+            setError(QString("%1: %2").arg(file, errs.join(QStringLiteral("; "))));
+            return false;
+        }
+        return true;
+    }
     QScopedPointer<mbCoreDomDevice> dom(toDomDevice(cfg));
     return saveXml(file, dom.data());
 }

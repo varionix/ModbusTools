@@ -24,6 +24,7 @@ include(core/core.pri)
 include(task/task.pri)
 include(plugin/plugin.pri)
 include(project/project.pri)
+include(devicedef/devicedef.pri)
 include(gui/gui.pri)
 include(runtime/runtime.pri)
 

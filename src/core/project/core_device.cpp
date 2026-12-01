@@ -176,6 +176,53 @@ MBSETTINGS mbCoreDevice::settings() const
     return r;
 }
 
+void mbCoreDevice::setRegisters(const QList<mbdef::RegisterDef> &registers)
+{
+    m_registers = registers;
+    Q_EMIT changed();
+}
+
+mbdef::DeviceDef mbCoreDevice::deviceDef() const
+{
+    mbdef::DeviceDef d;
+    d.name                      = objectName();
+    d.maxReadCoils              = m_settingsCore.maxReadCoils;
+    d.maxReadDiscreteInputs     = m_settingsCore.maxReadDiscreteInputs;
+    d.maxReadHoldingRegisters   = m_settingsCore.maxReadHoldingRegisters;
+    d.maxReadInputRegisters     = m_settingsCore.maxReadInputRegisters;
+    d.maxWriteMultipleCoils     = m_settingsCore.maxWriteMultipleCoils;
+    d.maxWriteMultipleRegisters = m_settingsCore.maxWriteMultipleRegisters;
+    d.swapBytes                 = m_settingsCore.swapBytes;
+    d.registerOrder             = m_settingsCore.registerOrder;
+    d.byteArrayFormat           = m_settingsCore.byteArrayFormat;
+    d.byteArraySeparator        = m_settingsCore.byteArraySeparator;
+    d.stringLengthType          = m_settingsCore.stringLengthType;
+    d.stringEncoding            = m_settingsCore.stringEncoding;
+    d.registers                 = m_registers;
+    return d;
+}
+
+bool mbCoreDevice::setDeviceDef(const mbdef::DeviceDef &def)
+{
+    if (!def.validate().isEmpty())
+        return false;
+    setName(def.name);
+    m_settingsCore.maxReadCoils              = def.maxReadCoils;
+    m_settingsCore.maxReadDiscreteInputs     = def.maxReadDiscreteInputs;
+    m_settingsCore.maxReadHoldingRegisters   = def.maxReadHoldingRegisters;
+    m_settingsCore.maxReadInputRegisters     = def.maxReadInputRegisters;
+    m_settingsCore.maxWriteMultipleCoils     = def.maxWriteMultipleCoils;
+    m_settingsCore.maxWriteMultipleRegisters = def.maxWriteMultipleRegisters;
+    m_settingsCore.swapBytes                 = def.swapBytes;
+    m_settingsCore.registerOrder             = def.registerOrder;
+    m_settingsCore.byteArrayFormat           = def.byteArrayFormat;
+    m_settingsCore.byteArraySeparator        = def.byteArraySeparator;
+    m_settingsCore.stringLengthType          = def.stringLengthType;
+    m_settingsCore.stringEncoding            = def.stringEncoding;
+    setRegisters(def.registers);
+    return true;
+}
+
 bool mbCoreDevice::setSettings(const MBSETTINGS &settings)
 {
     Strings s = Strings();

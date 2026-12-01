@@ -233,6 +233,8 @@ QString mbCoreDialogs::getFilterString(int filter) const
     QStringList filters;
     if (filter & Filter_ProjectFiles)
         filters.append(m_projectFilter);
+    if (filter & Filter_DeviceFiles)
+        filters.append(QStringLiteral("Device files (*.mbdev)"));
     if (filter & Filter_XmlFiles)
         filters.append(QStringLiteral("XML files (*.xml)"));
     if (filter & Filter_CsvFiles)

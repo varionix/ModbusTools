@@ -167,3 +167,20 @@ void mbClientDevice::setStatStatusInner(Modbus::StatusCode status, mb::Timestamp
         break;
     }
 }
+
+mbdef::DeviceDef mbClientDevice::deviceDef() const
+{
+    mbdef::DeviceDef d = mbCoreDevice::deviceDef();
+    d.hasDefaultUnit = true;
+    d.defaultUnit = m_settings.unit;
+    return d;
+}
+
+bool mbClientDevice::setDeviceDef(const mbdef::DeviceDef &def)
+{
+    if (!mbCoreDevice::setDeviceDef(def))
+        return false;
+    if (def.hasDefaultUnit)
+        setUnit(def.defaultUnit);
+    return true;
+}

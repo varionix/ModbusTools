@@ -29,11 +29,24 @@ Umgesetzt und getestet (`test/devicedef_test.cpp`, 74 Prüfungen, gebaut gegen Q
 - `DeviceFile::read/write/load/save`: XML, Schema-Version, strenge Fehlermeldungen mit Zeilennummer, `save()` atomar und nur für gültige Devices.
 - Das Device-File speichert den Datentyp (`RegisterType`). `mb::Format` mischt Typ und Zahlenbasis (`Dec16`/`UDec16`/`Hex16`), deshalb gehört es in die Ansicht (`ViewItemDef::formatOverride`).
 
-Test ausführen: `MODBUSLIB=/pfad/zu/ModbusLib ./test/run_test.sh` (ModbusLib wird gebraucht, weil der Submodul `modbus` im Fork leer ist).
+Eingebunden (Client und Server bauen, CMake und qmake):
+
+- `core_devicedef.*` ist Teil von `mbcore` (`MBTOOLS_EXPORT`), `readRegisters/writeRegisters` sind öffentlich.
+- `mbCoreDevice` hält die Registerliste und hat `deviceDef()/setDeviceDef()`; `mbClientDevice` bildet `unit` auf `defaultUnit` ab.
+- Projekt-XML speichert die Liste als `<registers>` im `<device>`; alte Dateien ohne `<registers>` lesen wie vorher. Ist `<registers>` ungültig, wird eine Warnung ausgegeben und die Liste bleibt leer.
+- `mbCoreBuilder::importDevice/exportDevice` nehmen bei Endung `.mbdev` den neuen Weg, sonst wie bisher XML. Dialog-Filter „Device files (*.mbdev)“ steht in Client und Server zuerst.
+- Server: `.mbdev` überträgt nur die gemeinsamen Felder; Server-Felder (Count, Skripte, Delay …) bleiben im Projekt.
+
+Tests:
+
+- `MODBUSLIB=/pfad/zu/ModbusLib ./test/run_test.sh` (74 Prüfungen, ModbusLib wird gebraucht, weil der Submodul `modbus` im Fork leer ist).
+- `BUILD=/pfad/zu/build/Release MODBUSLIB=/pfad/zu/ModbusLib ./test/run_integration.sh` (22 Prüfungen gegen die gebaute `libmbcore`).
+- Nicht getestet: die GUI-Dialoge (Import/Export per Menü) und ein Windows-Build.
 
 ## Offen
 
-- Nicht eingebunden in `core.pro`/`CMakeLists.txt`, kein Builder und keine GUI nutzt das Format bisher.
+- Die GUI zeigt die Registerliste noch nicht an und bearbeitet sie nicht; Port/Binding aus `core_portdef.h` sind nicht angebunden.
+- Bestehender Mangel (nicht geändert): `~mbCoreDevice()` löscht `m_stat`, das nur die Unterklassen anlegen; ein reines `mbCoreDevice` stürzt beim Löschen ab.
 - `core_portdef.h` und `core_projectdef.h` kompilieren (Syntaxprüfung), haben aber keine Implementierung und keinen Test; `isSerial()` ist nur deklariert.
 - Import bestehender Projekt-/Device-XML-Dateien ist nicht umgesetzt.
 - Die Defaults in `DeviceDef` stimmen mit `mbCoreDevice::Defaults` überein (so gelesen), sind aber nicht daran gekoppelt.

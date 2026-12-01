@@ -20,6 +20,8 @@
 #include <mbcore.h>
 
 class QIODevice;
+class QXmlStreamReader;
+class QXmlStreamWriter;
 
 namespace mbdef {
 
@@ -56,10 +58,10 @@ enum class RegisterType
 };
 
 // Schluessel fuer das File: "0x","1x","3x","4x" bzw. "bool","int16","uint16",... (klein geschrieben)
-QString memoryTypeKey(MemoryType t);
-MemoryType memoryTypeFromKey(const QString &key, bool *ok = nullptr);
-QString registerTypeKey(RegisterType t);
-RegisterType registerTypeFromKey(const QString &key, bool *ok = nullptr);
+MBTOOLS_EXPORT QString memoryTypeKey(MemoryType t);
+MBTOOLS_EXPORT MemoryType memoryTypeFromKey(const QString &key, bool *ok = nullptr);
+MBTOOLS_EXPORT QString registerTypeKey(RegisterType t);
+MBTOOLS_EXPORT RegisterType registerTypeFromKey(const QString &key, bool *ok = nullptr);
 
 // Ein Register (oder eine Registergruppe) des Geraets.
 struct RegisterDef
@@ -74,13 +76,13 @@ struct RegisterDef
 };
 
 // Anzahl belegter Adressen: Bit-Bereiche immer 1, sonst aus Datentyp bzw. length.
-int registerCount(const RegisterDef &r);
+MBTOOLS_EXPORT int registerCount(const RegisterDef &r);
 
 // Standard-Anzeigeformat zu einem Datentyp (Int16 -> Dec16, UInt16 -> UDec16, Float -> Float, ...).
-mb::Format defaultFormat(RegisterType t);
+MBTOOLS_EXPORT mb::Format defaultFormat(RegisterType t);
 
 // Das Geraet als Ganzes.
-struct DeviceDef
+struct MBTOOLS_EXPORT DeviceDef
 {
     static constexpr int CurrentSchemaVersion = 1;
 
@@ -121,7 +123,12 @@ struct DeviceDef
 
 // Laden/Speichern der Device-Datei. Beide Programme nutzen genau diese Klasse.
 // load() liefert nur gueltige Devices (ruft validate() auf), save() schreibt nur gueltige.
-class DeviceFile
+// <registers>-Element (Reader steht auf dem Start-Tag, danach auf dessen Ende).
+// Fehler werden mit Zeilennummer an errs angehaengt; out wird nur ohne neue Fehler gesetzt.
+MBTOOLS_EXPORT bool readRegisters(QXmlStreamReader &xml, QList<RegisterDef> &out, QStringList &errs);
+MBTOOLS_EXPORT void writeRegisters(QXmlStreamWriter &xml, const QList<RegisterDef> &registers);
+
+class MBTOOLS_EXPORT DeviceFile
 {
 public:
     static constexpr const char *Extension = "mbdev";   // Vorschlag

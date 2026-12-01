@@ -31,6 +31,8 @@
 #include <Modbus.h>
 #include <mbcore.h>
 
+#include <devicedef/core_devicedef.h>
+
 // Note: tagName values are supposed to be lowercase
 
 class MBTOOLS_EXPORT mbCoreXmlStreamReader : public QXmlStreamReader
@@ -280,6 +282,8 @@ public:
     QString name() const { return m_name; }
     inline MBSETTINGS settings() const { return m_settings; }
     void setSettings(const MBSETTINGS &settings);
+    inline const QList<mbdef::RegisterDef> &registers() const { return m_registers; }
+    inline void setRegisters(const QList<mbdef::RegisterDef> &registers) { m_registers = registers; }
 
 protected:
     virtual bool readAttribute(mbCoreXmlStreamReader &reader, const QXmlStreamAttribute &attribute);
@@ -291,6 +295,7 @@ protected:
     // elements
     QString m_name;
     MBSETTINGS m_settings;
+    QList<mbdef::RegisterDef> m_registers;
 
 private:
     mbCoreDomDevice(const mbCoreDomDevice& other);

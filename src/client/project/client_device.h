@@ -85,6 +85,8 @@ public: // settings
 
     MBSETTINGS settings() const override;
     bool setSettings(const MBSETTINGS &settings) override;
+    mbdef::DeviceDef deviceDef() const override;
+    bool setDeviceDef(const mbdef::DeviceDef &def) override;
 
 public: // statistics
     inline Statistics statistics() const { QReadLocker locker(&m_statLock); return *static_cast<Statistics*>(m_stat); }

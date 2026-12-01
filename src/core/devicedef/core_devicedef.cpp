@@ -234,6 +234,102 @@ QString elementText(QXmlStreamReader &xml)
 
 } // namespace
 
+void writeRegisters(QXmlStreamWriter &xml, const QList<RegisterDef> &registers)
+{
+    xml.writeStartElement(g_tagRegisters);
+    for (const RegisterDef &r : registers)
+    {
+        xml.writeStartElement(g_tagRegister);
+        xml.writeAttribute(QStringLiteral("name"   ), r.name);
+        xml.writeAttribute(QStringLiteral("memory" ), memoryTypeKey(r.memory));
+        xml.writeAttribute(QStringLiteral("address"), QString::number(r.address));
+        xml.writeAttribute(QStringLiteral("type"   ), registerTypeKey(r.type));
+        if (r.type == RegisterType::ByteArray || r.type == RegisterType::String)
+            xml.writeAttribute(QStringLiteral("length"), QString::number(r.length));
+        if (!r.unit.isEmpty())
+            xml.writeAttribute(QStringLiteral("unit"), r.unit);
+        if (!r.comment.isEmpty())
+            xml.writeAttribute(QStringLiteral("comment"), r.comment);
+        xml.writeEndElement(); // register
+    }
+    xml.writeEndElement(); // registers
+}
+
+bool readRegisters(QXmlStreamReader &xml, QList<RegisterDef> &out, QStringList &errs)
+{
+    const int errCount = errs.size();
+    auto err = [&](const QString &text) {
+        errs << QStringLiteral("line %1: %2").arg(xml.lineNumber()).arg(text);
+    };
+    QList<RegisterDef> list;
+    while (xml.readNextStartElement())
+    {
+        if (xml.name() != QLatin1String(g_tagRegister))
+        {
+            err(QStringLiteral("unexpected element '%1' in <registers>").arg(xml.name().toString()));
+            xml.skipCurrentElement();
+            continue;
+        }
+
+        RegisterDef r;
+        bool hasName = false, hasMemory = false, hasAddress = false, hasType = false;
+        const QXmlStreamAttributes a = xml.attributes();
+        for (const QXmlStreamAttribute &attr : a)
+        {
+            const QString key = attr.name().toString();
+            const QString val = attr.value().toString();
+            bool ok = true;
+            uint v = 0;
+
+            if (key == QLatin1String("name"))
+            {
+                r.name = val;
+                hasName = true;
+            }
+            else if (key == QLatin1String("memory"))
+            {
+                r.memory = memoryTypeFromKey(val, &ok);
+                hasMemory = ok;
+            }
+            else if (key == QLatin1String("address"))
+            {
+                ok = parseUInt(val, 65535, v);
+                if (ok) r.address = static_cast<quint16>(v);
+                hasAddress = ok;
+            }
+            else if (key == QLatin1String("type"))
+            {
+                r.type = registerTypeFromKey(val, &ok);
+                hasType = ok;
+            }
+            else if (key == QLatin1String("length"))
+            {
+                ok = parseUInt(val, 65535, v);
+                if (ok) r.length = static_cast<quint16>(v);
+            }
+            else if (key == QLatin1String("unit"))
+                r.unit = val;
+            else if (key == QLatin1String("comment"))
+                r.comment = val;
+            else
+            {
+                err(QStringLiteral("unknown attribute '%1' in <register>").arg(key));
+                continue;
+            }
+            if (!ok)
+                err(QStringLiteral("invalid value '%1' for '%2'").arg(val, key));
+        }
+        if (!hasName || !hasMemory || !hasAddress || !hasType)
+            err(QStringLiteral("<register> needs valid name, memory, address and type"));
+        else
+            list.append(r);
+        xml.skipCurrentElement();
+    }
+    if (errs.size() == errCount)
+        out = list;
+    return errs.size() == errCount;
+}
+
 bool DeviceFile::write(QIODevice *io, const DeviceDef &def, QStringList *errors)
 {
     const QStringList invalid = def.validate();
@@ -274,23 +370,7 @@ bool DeviceFile::write(QIODevice *io, const DeviceDef &def, QStringList *errors)
     xml.writeAttribute(QStringLiteral("stringEncoding"    ), mb::fromStringEncoding(def.stringEncoding));
     xml.writeEndElement(); // data
 
-    xml.writeStartElement(g_tagRegisters);
-    for (const RegisterDef &r : def.registers)
-    {
-        xml.writeStartElement(g_tagRegister);
-        xml.writeAttribute(QStringLiteral("name"   ), r.name);
-        xml.writeAttribute(QStringLiteral("memory" ), memoryTypeKey(r.memory));
-        xml.writeAttribute(QStringLiteral("address"), QString::number(r.address));
-        xml.writeAttribute(QStringLiteral("type"   ), registerTypeKey(r.type));
-        if (r.type == RegisterType::ByteArray || r.type == RegisterType::String)
-            xml.writeAttribute(QStringLiteral("length"), QString::number(r.length));
-        if (!r.unit.isEmpty())
-            xml.writeAttribute(QStringLiteral("unit"), r.unit);
-        if (!r.comment.isEmpty())
-            xml.writeAttribute(QStringLiteral("comment"), r.comment);
-        xml.writeEndElement(); // register
-    }
-    xml.writeEndElement(); // registers
+    writeRegisters(xml, def.registers);
 
     xml.writeEndElement(); // mbdevice
     xml.writeEndDocument();
@@ -443,69 +523,7 @@ bool DeviceFile::read(QIODevice *io, DeviceDef &out, QStringList *errors)
             }
             else if (tag == QLatin1String(g_tagRegisters))
             {
-                while (xml.readNextStartElement())
-                {
-                    if (xml.name() != QLatin1String(g_tagRegister))
-                    {
-                        err(QStringLiteral("unexpected element '%1' in <registers>").arg(xml.name().toString()));
-                        xml.skipCurrentElement();
-                        continue;
-                    }
-
-                    RegisterDef r;
-                    bool hasName = false, hasMemory = false, hasAddress = false, hasType = false;
-                    const QXmlStreamAttributes a = xml.attributes();
-                    for (const QXmlStreamAttribute &attr : a)
-                    {
-                        const QString key = attr.name().toString();
-                        const QString val = attr.value().toString();
-                        bool ok = true;
-                        uint v = 0;
-
-                        if (key == QLatin1String("name"))
-                        {
-                            r.name = val;
-                            hasName = true;
-                        }
-                        else if (key == QLatin1String("memory"))
-                        {
-                            r.memory = memoryTypeFromKey(val, &ok);
-                            hasMemory = ok;
-                        }
-                        else if (key == QLatin1String("address"))
-                        {
-                            ok = parseUInt(val, 65535, v);
-                            if (ok) r.address = static_cast<quint16>(v);
-                            hasAddress = ok;
-                        }
-                        else if (key == QLatin1String("type"))
-                        {
-                            r.type = registerTypeFromKey(val, &ok);
-                            hasType = ok;
-                        }
-                        else if (key == QLatin1String("length"))
-                        {
-                            ok = parseUInt(val, 65535, v);
-                            if (ok) r.length = static_cast<quint16>(v);
-                        }
-                        else if (key == QLatin1String("unit"))
-                            r.unit = val;
-                        else if (key == QLatin1String("comment"))
-                            r.comment = val;
-                        else
-                        {
-                            err(QStringLiteral("unknown attribute '%1' in <register>").arg(key));
-                            continue;
-                        }
-                        if (!ok)
-                            err(QStringLiteral("invalid value '%1' for '%2'").arg(val, key));
-                    }
-                    if (!hasName || !hasMemory || !hasAddress || !hasType)
-                        err(QStringLiteral("<register> needs valid name, memory, address and type"));
-                    else
-                        def.registers.append(r);
-                    xml.skipCurrentElement();
-                }
+                readRegisters(xml, def.registers, errs);
             }
             else
             {
